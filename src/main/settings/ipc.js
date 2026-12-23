@@ -1,5 +1,8 @@
 import * as v from 'valibot'
 import { Id, None } from '../ipc.js'
+import { EDIT_LIMIT_MAX, MEGABYTE } from '../storage/settings.js'
+
+const Limit = v.pipe(v.number(), v.integer(), v.minValue(MEGABYTE), v.maxValue(EDIT_LIMIT_MAX))
 
 const Environment = v.strictObject({
     id: v.pipe(v.string(), v.regex(/^[a-z0-9-]{1,40}$/)),
@@ -31,6 +34,8 @@ const Patch = v.strictObject({
     skipHidden: v.optional(v.boolean()),
     useIgnoreList: v.optional(v.boolean()),
     ignoreList: v.optional(v.pipe(v.array(v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(255))), v.maxLength(200))),
+    wholeFileLimit: v.optional(Limit),
+    editLimit: v.optional(Limit),
     environments: v.optional(v.pipe(v.array(Environment), v.maxLength(20))),
 })
 
@@ -50,4 +55,5 @@ export function registerSettings({ router, settings, changed = () => {} }) {
         return next
     })
     router.handle('settings:rememberView', View, ({ siteId, view, ratio }) => settings.rememberView(siteId, { view, ratio }))
+    router.handle('settings:rememberSync', v.strictObject({ siteId: Id, on: v.boolean() }), ({ siteId, on }) => settings.rememberSync(siteId, on))
 }

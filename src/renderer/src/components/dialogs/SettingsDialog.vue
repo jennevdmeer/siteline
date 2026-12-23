@@ -13,11 +13,14 @@ import IconField from '../IconField.vue'
 import ThemePreview from '../ThemePreview.vue'
 
 const HEX = /^#[0-9a-f]{6}$/i
+const MEGABYTE = 1048576
+const LIMIT_MAX = 200
 
 const tabs = [
     { id: 'general', label: 'General', icon: 'fa-sliders' },
     { id: 'notifications', label: 'Notifications', icon: 'fa-bell' },
     { id: 'transfers', label: 'Transfers', icon: 'fa-arrow-right-arrow-left' },
+    { id: 'files', label: 'Files', icon: 'fa-file-lines' },
     { id: 'environments', label: 'Environments', icon: 'fa-tags' },
     { id: 'sites', label: 'Sites', icon: 'fa-server' },
 ]
@@ -46,6 +49,8 @@ function initial() {
         skipHidden: settings.data.skipHidden,
         useIgnoreList: settings.data.useIgnoreList,
         ignoreList: settings.data.ignoreList.join('\n'),
+        wholeFileLimit: settings.data.wholeFileLimit / MEGABYTE,
+        editLimit: settings.data.editLimit / MEGABYTE,
         environments: settings.environments.map((environment) => ({ ...environment })),
     }
 }
@@ -95,6 +100,13 @@ function problem() {
 
     if (!Number.isInteger(minutes) || minutes < 0 || minutes > 1440) {
         return { tab: 'notifications', message: 'The idle time is a whole number of minutes from 0 to 1440' }
+    }
+
+    const whole = Number(form.wholeFileLimit)
+    const edit = Number(form.editLimit)
+
+    if (!Number.isInteger(whole) || !Number.isInteger(edit) || whole < 1 || edit > LIMIT_MAX || whole > edit) {
+        return { tab: 'files', message: `The file limits are whole numbers from 1 to ${LIMIT_MAX} MB, the first no larger than the second` }
     }
 
     if (form.environments.some((environment) => environment.name.trim() === '')) {
@@ -154,6 +166,8 @@ async function submit() {
             skipHidden: form.skipHidden,
             useIgnoreList: form.useIgnoreList,
             ignoreList: form.ignoreList.split('\n').map((line) => line.trim()).filter((line) => line !== ''),
+            wholeFileLimit: Number(form.wholeFileLimit) * MEGABYTE,
+            editLimit: Number(form.editLimit) * MEGABYTE,
             environments: form.environments.map((environment) => ({ ...environment, confirm: { ...environment.confirm } })),
         })
 
@@ -278,6 +292,19 @@ async function submit() {
                         <label :for="`${prefix}-list`">Ignore list</label>
                         <textarea :id="`${prefix}-list`" v-model="form.ignoreList" spellcheck="false"></textarea>
                         <span class="form-text">One name per line. * matches any text.</span>
+                    </div>
+                </div>
+                <div v-show="tab === 'files'" class="flex flex-col gap-4">
+                    <h3>Viewing and editing</h3>
+                    <div class="form-group max-w-xs">
+                        <label :for="`${prefix}-whole`">Load a file whole up to (MB)</label>
+                        <input :id="`${prefix}-whole`" v-model="form.wholeFileLimit" type="number" min="1" :max="LIMIT_MAX">
+                        <span class="form-text">A larger file shows its end when viewed, and asks before it is edited.</span>
+                    </div>
+                    <div class="form-group max-w-xs">
+                        <label :for="`${prefix}-edit`">Edit a file up to (MB)</label>
+                        <input :id="`${prefix}-edit`" v-model="form.editLimit" type="number" min="1" :max="LIMIT_MAX">
+                        <span class="form-text">A larger file can only be viewed.</span>
                     </div>
                 </div>
                 <div v-show="tab === 'environments'" class="flex flex-col gap-4">

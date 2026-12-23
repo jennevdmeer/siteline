@@ -2,6 +2,8 @@ import { createJsonFile } from './jsonFile.js'
 
 export const SETTINGS_VERSION = 1
 export const RECENT_LIMIT = 8
+export const MEGABYTE = 1048576
+export const EDIT_LIMIT_MAX = 200 * MEGABYTE
 
 export function defaultSettings() {
     return {
@@ -21,6 +23,8 @@ export function defaultSettings() {
         skipHidden: true,
         useIgnoreList: true,
         ignoreList: ['Thumbs.db', 'desktop.ini', '.DS_Store', '._*'],
+        wholeFileLimit: 2 * MEGABYTE,
+        editLimit: 50 * MEGABYTE,
         environments: [
             {
                 id: 'live',
@@ -42,6 +46,7 @@ export function defaultSettings() {
         lastBrowseDir: '',
         lastDirs: {},
         views: {},
+        syncBrowsing: {},
         recent: [],
     }
 }
@@ -75,6 +80,16 @@ export function createSettingsStore({ filePath, io }) {
         })
     }
 
+    function rememberSync(siteId, on) {
+        return file.update((draft) => {
+            if (on) {
+                draft.syncBrowsing[siteId] = true
+            } else {
+                delete draft.syncBrowsing[siteId]
+            }
+        })
+    }
+
     function rememberSite(siteId) {
         return file.update((draft) => {
             draft.recent = [siteId, ...draft.recent.filter((id) => id !== siteId)].slice(0, RECENT_LIMIT)
@@ -85,9 +100,10 @@ export function createSettingsStore({ filePath, io }) {
         return file.update((draft) => {
             delete draft.lastDirs[siteId]
             delete draft.views[siteId]
+            delete draft.syncBrowsing[siteId]
             draft.recent = draft.recent.filter((id) => id !== siteId)
         })
     }
 
-    return { get, patch, rememberDir, rememberView, rememberSite, forgetSite }
+    return { get, patch, rememberDir, rememberView, rememberSync, rememberSite, forgetSite }
 }

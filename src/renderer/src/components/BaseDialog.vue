@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 
 const props = defineProps({
     title: { type: String, required: true },
@@ -14,6 +14,7 @@ const emit = defineEmits(['close', 'submit'])
 const element = ref(null)
 const refused = ref(false)
 let pressedOutside = false
+let opener = null
 
 function dismiss() {
     if (props.dirty || props.locked) {
@@ -46,7 +47,14 @@ function onClick(event) {
 }
 
 onMounted(() => {
+    opener = document.activeElement
     element.value.showModal()
+})
+
+onUnmounted(() => {
+    if (opener !== null && opener.isConnected) {
+        opener.focus()
+    }
 })
 </script>
 

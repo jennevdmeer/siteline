@@ -273,13 +273,13 @@ async function remove() {
         </div>
         <h3>Folders</h3>
         <div class="form-group">
-            <label :for="`${prefix}-remote`">Default remote directory</label>
-            <input :id="`${prefix}-remote`" v-model="form.remoteDir" type="text" maxlength="4096" spellcheck="false" placeholder="The login directory" class="font-mono">
+            <label :for="`${prefix}-remote`">Remote folder on connect</label>
+            <input :id="`${prefix}-remote`" v-model="form.remoteDir" type="text" maxlength="4096" spellcheck="false" placeholder="~/public_html" class="font-mono">
         </div>
         <div class="form-group">
-            <label :for="`${prefix}-local`">Default local directory</label>
+            <label :for="`${prefix}-local`">Local folder on open</label>
             <div class="flex gap-2">
-                <input :id="`${prefix}-local`" v-model="form.localDir" type="text" maxlength="4096" spellcheck="false" placeholder="Your home directory" class="font-mono">
+                <input :id="`${prefix}-local`" v-model="form.localDir" type="text" maxlength="4096" spellcheck="false" placeholder="C:\Sites\example\public_html" class="font-mono">
                 <button type="button" class="btn btn-secondary" @click="browse">Browse</button>
             </div>
         </div>

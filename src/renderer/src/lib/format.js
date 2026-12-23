@@ -28,6 +28,10 @@ export function formatMode(mode) {
     return mode.toString(8).padStart(3, '0')
 }
 
+export function formatAccess(mode) {
+    return [...'rwxrwxrwx'].map((letter, index) => ((mode & (0o400 >> index)) === 0 ? '-' : letter)).join('')
+}
+
 export function plural(count, word) {
     return `${count} ${word}${count === 1 ? '' : 's'}`
 }

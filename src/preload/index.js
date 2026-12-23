@@ -57,6 +57,13 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
  * @property {string | null} parent
  * @property {Entry[]} entries
  *
+ * @typedef {object} Document
+ * @property {string} content
+ * @property {'lf' | 'crlf'} eol
+ * @property {number} size
+ * @property {number} mtime
+ * @property {number} offset
+ *
  * @typedef {object} Transfer
  * @property {string} id
  * @property {string} siteId
@@ -93,10 +100,13 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
  * @property {boolean} skipHidden
  * @property {boolean} useIgnoreList
  * @property {string[]} ignoreList
+ * @property {number} wholeFileLimit
+ * @property {number} editLimit
  * @property {Environment[]} environments
  * @property {string} lastBrowseDir
  * @property {Record<string, { local?: string, remote?: string }>} lastDirs
  * @property {Record<string, { view: 'terminal' | 'files' | 'split', ratio: number }>} views
+ * @property {Record<string, true>} syncBrowsing
  * @property {string[]} recent
  *
  * @typedef {object} UpdateState
@@ -156,6 +166,8 @@ const api = {
         patch: call('settings:patch'),
         /** @type {(input: { siteId: string, view: 'terminal' | 'files' | 'split', ratio: number }) => Promise<Settings>} */
         rememberView: call('settings:rememberView'),
+        /** @type {(input: { siteId: string, on: boolean }) => Promise<Settings>} */
+        rememberSync: call('settings:rememberSync'),
     },
     themes: {
         /** @type {() => Promise<{ themes: { id: string, name: string, extends: 'light' | 'dark', colors: Record<string, string> }[], errors: string[] }>} */
@@ -230,6 +242,12 @@ const api = {
         chmod: call('files:chmod'),
         /** @type {(input: { paths: string[] }) => Promise<Entry['type'][]>} */
         kinds: call('files:kinds'),
+        /** @type {(input: { siteId: string, side: Side, path: string, mode: 'view' | 'edit' }) => Promise<Document>} */
+        open: call('files:open'),
+        /** @type {(input: { siteId: string, side: Side, path: string, before: number }) => Promise<{ content: string, offset: number }>} */
+        readEarlier: call('files:readEarlier'),
+        /** @type {(input: { siteId: string, side: Side, path: string, content: string, eol: 'lf' | 'crlf', mtime: number, size: number, overwrite: boolean }) => Promise<{ saved: false } | { saved: true, size: number, mtime: number }>} */
+        save: call('files:save'),
         /** @type {(file: File) => string} */
         pathForFile: (file) => webUtils.getPathForFile(file),
     },

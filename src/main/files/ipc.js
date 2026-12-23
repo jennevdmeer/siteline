@@ -1,9 +1,20 @@
 import * as v from 'valibot'
 import { Id, Name, Path, Paths, Side } from '../ipc.js'
+import { EDIT_LIMIT_MAX } from '../storage/settings.js'
+import { openDocument, readEarlier, saveDocument } from './document.js'
 import { validName as validLocalName } from './local.js'
 import { createRemoteFiles, validName as validRemoteName } from './remote.js'
 
 const Target = { siteId: Id, side: Side }
+const Offset = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
+
+const Saved = {
+    content: v.pipe(v.string(), v.maxLength(EDIT_LIMIT_MAX)),
+    eol: v.picklist(['lf', 'crlf']),
+    mtime: v.pipe(v.number(), v.minValue(0)),
+    size: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
+    overwrite: v.boolean(),
+}
 
 export function registerFiles({ router, connections, settings, local }) {
     async function filesFor({ siteId, side }) {
@@ -64,4 +75,16 @@ export function registerFiles({ router, connections, settings, local }) {
     )
 
     router.handle('files:kinds', v.strictObject({ paths: Paths }), ({ paths }) => local.kinds(paths))
+
+    router.handle('files:open', v.strictObject({ ...Target, path: Path, mode: v.picklist(['view', 'edit']) }), async (input) => {
+        return openDocument(await filesFor(input), input.path, input.mode, await settings.get())
+    })
+
+    router.handle('files:readEarlier', v.strictObject({ ...Target, path: Path, before: Offset }), async (input) => {
+        return readEarlier(await filesFor(input), input.path, input.before, await settings.get())
+    })
+
+    router.handle('files:save', v.strictObject({ ...Target, path: Path, ...Saved }), async ({ siteId, side, path, ...saved }) => {
+        return saveDocument(await filesFor({ siteId, side }), path, saved, await settings.get())
+    })
 }

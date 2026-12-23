@@ -219,7 +219,42 @@ export function createLocalFiles({ trash, platform = process.platform }) {
         return fs.utimes(target, seconds, seconds)
     }
 
+    async function stat(target) {
+        const stats = await fs.stat(target)
+
+        return { type: typeOf(stats), size: stats.size, mtime: stats.mtimeMs }
+    }
+
+    async function readChunk(target, offset, length) {
+        const buffer = Buffer.alloc(length)
+        const handle = await fs.open(target, 'r')
+        let filled = 0
+
+        try {
+            while (filled < length) {
+                const { bytesRead } = await handle.read(buffer, filled, length - filled, offset + filled)
+
+                if (bytesRead === 0) {
+                    break
+                }
+
+                filled += bytesRead
+            }
+        } finally {
+            await handle.close()
+        }
+
+        return buffer.subarray(0, filled)
+    }
+
+    async function write(target, buffer) {
+        await fs.writeFile(target, buffer)
+    }
+
     return {
+        stat,
+        readChunk,
+        write,
         list,
         names,
         kinds,

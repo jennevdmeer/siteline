@@ -1,6 +1,32 @@
 import path from 'node:path'
 
 const posix = path.posix
+const SCAN_CONCURRENCY = 5
+
+function createLimiter(limit) {
+    const waiting = []
+    let active = 0
+
+    return async (task) => {
+        if (active >= limit) {
+            await new Promise((resolve) => waiting.push(resolve))
+        } else {
+            active += 1
+        }
+
+        try {
+            return await task()
+        } finally {
+            const next = waiting.shift()
+
+            if (next === undefined) {
+                active -= 1
+            } else {
+                next()
+            }
+        }
+    }
+}
 
 function call(sftp, method, ...args) {
     return new Promise((resolve, reject) => {
@@ -178,10 +204,10 @@ export function createRemoteFiles(sftp) {
     async function scan(target, skip) {
         const attrs = await call(sftp, 'lstat', target)
 
-        return scanNode(target, posix.basename(target), attrs, skip)
+        return scanNode(target, posix.basename(target), attrs, skip, createLimiter(SCAN_CONCURRENCY))
     }
 
-    async function scanNode(target, name, attrs, skip) {
+    async function scanNode(target, name, attrs, skip, limited) {
         const type = typeOf(attrs)
 
         if (type === 'file') {
@@ -192,21 +218,10 @@ export function createRemoteFiles(sftp) {
             return null
         }
 
-        const children = []
+        const items = (await limited(() => call(sftp, 'readdir', target))).filter((item) => !skip(item.filename))
+        const children = await Promise.all(items.map((item) => scanNode(posix.join(target, item.filename), item.filename, item.attrs, skip, limited)))
 
-        for (const item of await call(sftp, 'readdir', target)) {
-            if (skip(item.filename)) {
-                continue
-            }
-
-            const child = await scanNode(posix.join(target, item.filename), item.filename, item.attrs, skip)
-
-            if (child !== null) {
-                children.push(child)
-            }
-        }
-
-        return { name, source: target, type, size: 0, mtime: attrs.mtime, children }
+        return { name, source: target, type, size: 0, mtime: attrs.mtime, children: children.filter((child) => child !== null) }
     }
 
     function download(source, target, onProgress) {
@@ -221,7 +236,42 @@ export function createRemoteFiles(sftp) {
         return call(sftp, 'utimes', target, seconds, seconds)
     }
 
+    async function stat(target) {
+        const attrs = await call(sftp, 'stat', target)
+
+        return { type: typeOf(attrs), size: attrs.size, mtime: attrs.mtime * 1000 }
+    }
+
+    async function readChunk(target, offset, length) {
+        const buffer = Buffer.alloc(length)
+        const handle = await call(sftp, 'open', target, 'r')
+        let filled = 0
+
+        try {
+            while (filled < length) {
+                const read = await call(sftp, 'read', handle, buffer, filled, length - filled, offset + filled)
+
+                if (read === 0) {
+                    break
+                }
+
+                filled += read
+            }
+        } finally {
+            await call(sftp, 'close', handle)
+        }
+
+        return buffer.subarray(0, filled)
+    }
+
+    function write(target, buffer) {
+        return call(sftp, 'writeFile', target, buffer)
+    }
+
     return {
+        stat,
+        readChunk,
+        write,
         list,
         names,
         rename,

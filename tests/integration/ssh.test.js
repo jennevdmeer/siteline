@@ -2,6 +2,7 @@ import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createConnectionManager } from '../../src/main/connections/manager.js'
+import { openDocument, readEarlier, saveDocument } from '../../src/main/files/document.js'
 import { createLocalFiles } from '../../src/main/files/local.js'
 import { createRemoteFiles } from '../../src/main/files/remote.js'
 import { createHostKeyStore } from '../../src/main/storage/hostKeys.js'
@@ -251,6 +252,93 @@ describe('remote files', () => {
         await remote.remove(['/site/assets'])
 
         expect(await tree(remoteRoot)).toEqual({ 'site/index.php': '<?php' })
+    })
+})
+
+describe.each(['remote', 'local'])('documents on the %s side', (side) => {
+    const limits = { wholeFileLimit: 10, editLimit: 40 }
+    let files
+    let root
+    let target
+
+    beforeEach(async () => {
+        await connectTrusted()
+
+        files = side === 'remote' ? createRemoteFiles(await connections.sftp(site.id)) : local
+        root = side === 'remote' ? remoteRoot : workDir
+        target = (name) => (side === 'remote' ? `/${name}` : path.join(workDir, name))
+    })
+
+    it('views a small file whole', async () => {
+        await write(path.join(root, 'small.txt'), 'one\r\ntwo')
+
+        expect(await openDocument(files, target('small.txt'), 'view', limits)).toMatchObject({ content: 'one\r\ntwo', size: 8, offset: 0 })
+    })
+
+    it('views the tail of a large file from a full line, and reads earlier parts', async () => {
+        await write(path.join(root, 'app.log'), 'one\ntwo\nthree\nfour\n')
+
+        expect(await openDocument(files, target('app.log'), 'view', limits)).toMatchObject({ content: 'four\n', size: 19, offset: 14 })
+        expect(await readEarlier(files, target('app.log'), 14, limits)).toEqual({ content: 'three\n', offset: 8 })
+        expect(await readEarlier(files, target('app.log'), 8, limits)).toEqual({ content: 'one\ntwo\n', offset: 0 })
+    })
+
+    it('refuses a binary file', async () => {
+        await write(path.join(root, 'image.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0x00]))
+
+        await expect(openDocument(files, target('image.png'), 'view', limits)).rejects.toThrow('not a text file')
+        await expect(openDocument(files, target('image.png'), 'edit', limits)).rejects.toThrow('not a text file')
+    })
+
+    it('refuses a folder', async () => {
+        await fs.mkdir(path.join(root, 'folder'))
+
+        await expect(openDocument(files, target('folder'), 'view', limits)).rejects.toThrow('Only a file')
+    })
+
+    it('edits a whole file up to the edit limit', async () => {
+        await write(path.join(root, 'app.log'), 'one\ntwo\nthree\nfour\n')
+        await write(path.join(root, 'huge.log'), 'x'.repeat(41))
+
+        expect(await openDocument(files, target('app.log'), 'edit', limits)).toMatchObject({ content: 'one\ntwo\nthree\nfour\n', eol: 'lf', offset: 0 })
+        await expect(openDocument(files, target('huge.log'), 'edit', limits)).rejects.toThrow('too large to edit')
+    })
+
+    it('saves in place with the line endings the file had', async () => {
+        await write(path.join(root, 'config.ini'), 'a=1\r\nb=2\r\n')
+
+        const opened = await openDocument(files, target('config.ini'), 'edit', limits)
+
+        expect(opened).toMatchObject({ content: 'a=1\nb=2\n', eol: 'crlf' })
+
+        const saved = await saveDocument(files, target('config.ini'), { ...opened, content: 'a=1\nb=3\nc=4\n', overwrite: false }, limits)
+
+        expect(saved).toMatchObject({ saved: true, size: 15 })
+        expect(saved.mtime).not.toBe(opened.mtime)
+        expect(await fs.readFile(path.join(root, 'config.ini'), 'utf8')).toBe('a=1\r\nb=3\r\nc=4\r\n')
+    })
+
+    it('refuses a save when the file changed, unless told to overwrite', async () => {
+        await write(path.join(root, 'index.php'), 'old')
+
+        const opened = await openDocument(files, target('index.php'), 'edit', limits)
+
+        await write(path.join(root, 'index.php'), 'theirs', MTIME + 60)
+
+        expect(await saveDocument(files, target('index.php'), { ...opened, content: 'mine', overwrite: false }, limits)).toEqual({ saved: false })
+        expect(await fs.readFile(path.join(root, 'index.php'), 'utf8')).toBe('theirs')
+
+        expect(await saveDocument(files, target('index.php'), { ...opened, content: 'mine', overwrite: true }, limits)).toMatchObject({ saved: true })
+        expect(await fs.readFile(path.join(root, 'index.php'), 'utf8')).toBe('mine')
+    })
+
+    it('refuses a save above the edit limit', async () => {
+        await write(path.join(root, 'index.php'), 'old')
+
+        const opened = await openDocument(files, target('index.php'), 'edit', limits)
+
+        await expect(saveDocument(files, target('index.php'), { ...opened, content: 'x'.repeat(41), overwrite: false }, limits)).rejects.toThrow('too large to save')
+        expect(await fs.readFile(path.join(root, 'index.php'), 'utf8')).toBe('old')
     })
 })
 
