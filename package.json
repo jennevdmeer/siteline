@@ -1,7 +1,7 @@
 {
     "name": "siteline",
     "productName": "Siteline",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "description": "Desktop app for managing the sites we host",
     "author": "Lens Media",
     "private": true,
