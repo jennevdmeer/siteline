@@ -12,7 +12,7 @@ afterEach(async () => {
 })
 
 export async function tempDir() {
-    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'switchboard-test-'))
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'siteline-test-'))
 
     created.push(dir)
 

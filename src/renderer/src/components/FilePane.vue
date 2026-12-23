@@ -276,7 +276,7 @@ function onDragStart(entry, event) {
     drag.side = props.side
     drag.entries = chosen.value.map(plain)
     event.dataTransfer.effectAllowed = 'copyMove'
-    event.dataTransfer.setData('application/x-switchboard', props.site.id)
+    event.dataTransfer.setData('application/x-siteline', props.site.id)
 }
 
 function accepts(event, folder) {

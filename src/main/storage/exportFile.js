@@ -1,6 +1,6 @@
 import { createCipheriv, createDecipheriv, randomBytes, scrypt } from 'node:crypto'
 
-export const EXPORT_FORMAT = 'switchboard-export'
+export const EXPORT_FORMAT = 'siteline-export'
 export const EXPORT_VERSION = 1
 
 const KDF = { name: 'scrypt', N: 32768, r: 8, p: 1 }
@@ -48,11 +48,11 @@ function parseFile(text) {
     try {
         file = JSON.parse(text)
     } catch {
-        throw new ExportError('This is not a Switchboard export file')
+        throw new ExportError('This is not a Siteline export file')
     }
 
     if (file === null || typeof file !== 'object' || file.format !== EXPORT_FORMAT) {
-        throw new ExportError('This is not a Switchboard export file')
+        throw new ExportError('This is not a Siteline export file')
     }
 
     if (typeof file.version !== 'number' || file.version > EXPORT_VERSION) {

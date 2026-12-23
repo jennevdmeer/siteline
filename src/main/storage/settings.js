@@ -10,6 +10,7 @@ export function defaultSettings() {
         sidebarCollapsed: false,
         sidebarWidth: 224,
         autoConnect: true,
+        autoUpdate: true,
         defaultView: 'terminal',
         rememberViews: true,
         minimizeToTray: false,

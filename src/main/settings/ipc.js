@@ -21,6 +21,7 @@ const Patch = v.strictObject({
     sidebarCollapsed: v.optional(v.boolean()),
     sidebarWidth: v.optional(v.pipe(v.number(), v.integer(), v.minValue(160), v.maxValue(480))),
     autoConnect: v.optional(v.boolean()),
+    autoUpdate: v.optional(v.boolean()),
     defaultView: v.optional(v.picklist(['terminal', 'files', 'split'])),
     rememberViews: v.optional(v.boolean()),
     minimizeToTray: v.optional(v.boolean()),

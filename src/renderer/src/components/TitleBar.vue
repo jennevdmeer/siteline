@@ -47,7 +47,7 @@ watch(() => [colors.value, settings.themeId, settings.themeFiles], async () => {
     <header class="title-bar flex shrink-0 items-center gap-2 border-b border-line bg-page text-fg" :class="settings.isMac ? 'pr-3 pl-20' : 'pr-36 pl-1'" :style="style">
         <button type="button" class="flex items-center gap-2 rounded-xs px-2 py-1 hover:bg-current/10" title="Menu" :style="{ anchorName: '--app-menu' }" @click="menu.togglePopover()">
             <img :src="iconUrl" alt="" class="size-4">
-            <span class="font-display font-bold">Switchboard</span>
+            <span class="font-display font-bold">Siteline</span>
         </button>
         <div ref="menu" popover class="anchored w-48 flex-col rounded-xs border border-line bg-surface p-1 text-fg shadow-lg open:flex" :style="{ positionAnchor: '--app-menu' }">
             <button type="button" class="btn btn-link justify-start" @click="choose(() => ui.open('site'))"><i class="fa-light fa-plus fa-fw"></i> Add a site</button>

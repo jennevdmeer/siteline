@@ -6,10 +6,10 @@ const Url = v.pipe(v.string(), v.maxLength(2048), v.url(), v.regex(/^https?:\/\/
 
 const Color = v.pipe(v.string(), v.regex(/^#[0-9a-f]{6}$/i))
 
-export function registerApp({ router, shell, clipboard, dialogs, settings, setTitleBar, quit, platform = process.platform }) {
+export function registerApp({ router, shell, clipboard, dialogs, settings, setTitleBar, quit, version, platform = process.platform }) {
     router.handle('app:quit', None, () => quit())
     router.handle('app:titleBar', v.strictObject({ color: Color, symbolColor: Color }), (colors) => setTitleBar(colors))
-    router.handle('app:info', None, () => ({ platform, home: os.homedir() }))
+    router.handle('app:info', None, () => ({ platform, home: os.homedir(), version }))
     router.handle('app:openExternal', v.strictObject({ url: Url }), ({ url }) => shell.openExternal(url))
     router.handle('app:clipboardRead', None, () => clipboard.readText())
     router.handle('app:clipboardWrite', v.strictObject({ text: v.pipe(v.string(), v.maxLength(10485760)) }), ({ text }) => clipboard.writeText(text))

@@ -37,7 +37,7 @@ const ExportPayload = v.object({
     })),
 })
 
-const FILTERS = [{ name: 'Switchboard export', extensions: ['switchboard'] }]
+const FILTERS = [{ name: 'Siteline export', extensions: ['siteline'] }]
 
 export function registerSites({ router, store, hostKeys, settings, connections, dialogs, changed = () => {} }) {
     const chosen = new Map()
@@ -73,7 +73,7 @@ export function registerSites({ router, store, hostKeys, settings, connections, 
     })
 
     router.handle('sites:export', v.strictObject({ passphrase: Secret }), async ({ passphrase }) => {
-        const target = await dialogs.saveFile({ defaultPath: 'sites.switchboard', filters: FILTERS })
+        const target = await dialogs.saveFile({ defaultPath: 'sites.siteline', filters: FILTERS })
 
         if (target === null) {
             return null

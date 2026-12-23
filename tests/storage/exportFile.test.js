@@ -55,8 +55,8 @@ describe('export file', () => {
     })
 
     it('refuses a file that is not an export', async () => {
-        await expect(decryptExport('{"hello":"world"}', 'correct horse battery')).rejects.toThrow('not a Switchboard export')
-        await expect(decryptExport('not json', 'correct horse battery')).rejects.toThrow('not a Switchboard export')
+        await expect(decryptExport('{"hello":"world"}', 'correct horse battery')).rejects.toThrow('not a Siteline export')
+        await expect(decryptExport('not json', 'correct horse battery')).rejects.toThrow('not a Siteline export')
     })
 
     it('refuses a file from a newer version', async () => {

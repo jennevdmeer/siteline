@@ -1,4 +1,4 @@
-# Switchboard: plan
+# Siteline: plan
 
 A desktop app for managing the sites we host: a site list, a terminal and file transfer per site, with room for more remote management.
 
@@ -15,6 +15,7 @@ A desktop app for managing the sites we host: a site list, a terminal and file t
 - Passwords leave the machine in one way: the passphrase-encrypted export.
 - Dependencies stay few, are pinned by the lockfile and checked with `npm audit`. A new one in the main process is weighed against writing the code ourselves.
 - Packaged builds set the Electron fuses: `RunAsNode` off, `OnlyLoadAppFromAsar` on.
+- An update is installed only when it is signed with the release key. The key stays on the machine that builds releases.
 
 ## Stack
 
@@ -78,13 +79,25 @@ A desktop app for managing the sites we host: a site list, a terminal and file t
 - Closing the app with transfers running asks first.
 - Settings: theme and terminal theme, default view and remembering it per site, sidebar width and state, window size and position, tray behaviour, idle time, ignore list, skipping hidden files.
 - One instance: starting the app again shows and focuses the running window.
-- Windows and macOS. Shortcuts use `Ctrl` on Windows and `Cmd` on macOS.
+- Windows. Shortcuts use `Ctrl` on Windows and `Cmd` on macOS.
 - Host keys: asked on first connect, stored per host, and a blocking warning when a stored key changes.
+
+## Distribution
+
+- Windows only. `npm run dist` builds the app and packs it with `electron-builder` into `dist/Siteline-Setup-<version>.exe`: a per-user installer without a wizard, with a Start menu entry and an uninstaller under "Installed apps". Uninstalling leaves the data directory in place.
+- The installer is not signed with a Windows certificate, so Windows asks before the first install.
+- The packaged app sets the fuses: `RunAsNode`, the `NODE_OPTIONS` variable and the inspect arguments off, cookie encryption on, the app loaded from the asar only, with its integrity checked.
+- Updates are checked against a feed: the newest release of the project's public repository, `jennevdmeer/siteline` on GitHub. A release holds `latest.json`, `latest.json.sig` and the installer. The address is `FEED_URL` in `src/main/updates/config.js`.
+- `latest.json` names the version, the installer file, its size and its SHA-512. `latest.json.sig` is an Ed25519 signature over that file, made with the release key. The app carries the public half in `src/main/updates/publicKey.js` and takes an update only when the signature holds, the version is higher than its own, and the downloaded installer has the named size and hash. The feed's host is not trusted.
+- The release key is `release-key.pem` in the `.siteline` folder of the home directory, or the file `SITELINE_RELEASE_KEY` names. `npm run release:key` creates it and writes the public half into `publicKey.js`; it never overwrites a key. The key is not in the repository. An install only takes updates signed with the key it was built with.
+- `npm run release` runs `dist`, then writes the three feed files to `dist/feed`. `npm run release:publish` creates the GitHub release `v<version>` from that folder with `gh`, which publishes the version.
+- The app checks on start when "Check for updates when the app starts" is on, and on the button under Settings, General. A found update is downloaded and then offered: "Restart and install" runs the installer silently and starts the new version.
+- The updater is its own code in `src/main/updates`; the main process takes no dependency for it.
 
 ## Later
 
 - Editing remote files, compare and sync.
-- Installer and automatic updates.
+- A macOS build, signed with the company's Developer ID and notarised, with updates through the same feed.
 - Several terminal tabs per site, on the same connection.
 - Importing sites from other tools.
 - A command check as a fifth "ask first" action: on Enter, the current terminal line is matched against a list of patterns (`rm -rf`, `DROP`) and a match asks before it is sent. A warning sign, not a guarantee.

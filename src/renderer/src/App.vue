@@ -14,6 +14,7 @@ import { useSettings } from './stores/settings.js'
 import { useSites } from './stores/sites.js'
 import { useTransfers } from './stores/transfers.js'
 import { useUi } from './stores/ui.js'
+import { useUpdates } from './stores/updates.js'
 
 const DOUBLE_PRESS_TIME = 400
 
@@ -22,6 +23,7 @@ const sites = useSites()
 const settings = useSettings()
 const connections = useConnections()
 const transfers = useTransfers()
+const updates = useUpdates()
 const ready = ref(false)
 const failure = ref(null)
 const selectedEnvironment = computed(() => settings.environmentOf(sites.byId(ui.selected)))
@@ -85,6 +87,7 @@ onMounted(async () => {
         await sites.load()
         await connections.init()
         await transfers.init()
+        await updates.init()
         ready.value = true
         stopOpenSite = api.on('app:openSite', ({ siteId }) => {
             if (sites.byId(siteId) !== null) {
@@ -120,7 +123,7 @@ onBeforeUnmount(() => {
         <ToastList />
     </div>
     <div v-else-if="failure" class="flex h-full flex-col items-center justify-center gap-2 p-8">
-        <h1>Switchboard cannot start</h1>
+        <h1>Siteline cannot start</h1>
         <p class="select-text">{{ failure }}</p>
     </div>
 </template>

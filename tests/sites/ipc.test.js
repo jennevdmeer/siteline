@@ -129,14 +129,14 @@ describe('sites over IPC', () => {
     })
 
     it('exports to an encrypted file and imports it elsewhere', async () => {
-        const exportPath = path.join(await tempDir(), 'sites.switchboard')
+        const exportPath = path.join(await tempDir(), 'sites.siteline')
         const source = await createApp({ exportPath })
         const target = await createApp({ exportPath })
         const saved = await source.call('sites:save', { ...siteFields(), password: 'hunter2' })
 
         await source.hostKeys.trust('127.0.0.1', 22, Buffer.from('a host key'))
 
-        expect(await source.call('sites:export', { passphrase: 'correct horse battery' })).toEqual({ name: 'sites.switchboard', count: 1 })
+        expect(await source.call('sites:export', { passphrase: 'correct horse battery' })).toEqual({ name: 'sites.siteline', count: 1 })
         expect(await fs.readFile(exportPath, 'utf8')).not.toContain('hunter2')
 
         const chosen = await target.call('sites:importChoose')
@@ -152,7 +152,7 @@ describe('sites over IPC', () => {
     })
 
     it('imports a site without the fields it does not know', async () => {
-        const exportPath = path.join(await tempDir(), 'sites.switchboard')
+        const exportPath = path.join(await tempDir(), 'sites.siteline')
         const source = await createApp({ exportPath })
         const target = await createApp({ exportPath })
         const saved = await source.store.save({ ...siteFields(), colour: 'teal' })
@@ -168,7 +168,7 @@ describe('sites over IPC', () => {
     })
 
     it('names the sites that already exist and overwrites them only when told to', async () => {
-        const exportPath = path.join(await tempDir(), 'sites.switchboard')
+        const exportPath = path.join(await tempDir(), 'sites.siteline')
         const app = await createApp({ exportPath })
         const saved = await app.call('sites:save', { ...siteFields({ name: 'Before' }), password: 'before' })
 

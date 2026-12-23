@@ -1,4 +1,4 @@
-# Switchboard
+# Siteline
 
 Desktop app for managing the sites we host. The plan, the security rules and the interface decisions are in [plan.md](plan.md); read its Security section before changing anything in `src/main` or `src/preload`.
 
@@ -7,12 +7,13 @@ Desktop app for managing the sites we host. The plan, the security rules and the
 - `npm run dev` starts the app with hot reload. `F12` opens the developer tools.
 - `npm run build` builds to `out/`, `npm start` runs that build.
 - `npm test` runs Vitest. `npm run lint` runs ESLint.
+- `npm run dist` packs the Windows installer into `dist/`. `npm run release` does that and writes the signed update files to `dist/feed`; it needs the release key described under Distribution in [plan.md](plan.md). `npm run release:publish` puts those files on GitHub as a release, which makes the version available to installed apps.
 - Installing needs `FONTAWESOME_PACKAGE_TOKEN` in the environment for Font Awesome Pro.
 - `npm run icon` renders `build/icon.svg` to `build/icon.ico` and `build/icon.png`. The drawing sits on a 16 by 16 grid so the 16 pixel image is sharp; run it after changing the SVG.
 
 ## Layout
 
-- `src/main`: the main process. One folder per module (`sites`, `connections`, `terminal`, `files`, `transfers`, `settings`, `app`), each with its service and an `ipc.js` that registers its handlers. `storage` holds the stores and the export file.
+- `src/main`: the main process. One folder per module (`sites`, `connections`, `terminal`, `files`, `transfers`, `settings`, `updates`, `app`), each with its service and an `ipc.js` that registers its handlers. `storage` holds the stores and the export file.
 - `src/preload/index.js`: the whole API the renderer gets, with its JSDoc types. A new handler is added here and in the module's `ipc.js`.
 - `src/renderer/src`: the Vue app. `stores` are Pinia stores, `components/dialogs` are opened through `ui.open(type, props)` and registered in `DialogHost.vue`.
 - `tests`: mirrors `src/main`. `tests/support/sshServer.js` is the SSH and SFTP server the integration test connects to.

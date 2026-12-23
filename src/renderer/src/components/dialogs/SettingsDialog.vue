@@ -6,6 +6,7 @@ import { useSidebar } from '../../lib/sidebar.js'
 import { useSettings } from '../../stores/settings.js'
 import { useSites } from '../../stores/sites.js'
 import { useUi } from '../../stores/ui.js'
+import { useUpdates } from '../../stores/updates.js'
 import BaseDialog from '../BaseDialog.vue'
 import ColorField from '../ColorField.vue'
 import IconField from '../IconField.vue'
@@ -23,6 +24,7 @@ const tabs = [
 
 const props = defineProps({ dialog: { type: Object, required: true } })
 const ui = useUi()
+const updates = useUpdates()
 const settings = useSettings()
 const sites = useSites()
 const { collapsed, style: sidebarStyle, resizing, startResize, resize, stopResize, toggle } = useSidebar()
@@ -34,6 +36,7 @@ function initial() {
         theme: settings.data.theme,
         terminalTheme: settings.data.terminalTheme,
         autoConnect: settings.data.autoConnect,
+        autoUpdate: settings.data.autoUpdate,
         defaultView: settings.data.defaultView,
         rememberViews: settings.data.rememberViews,
         minimizeToTray: settings.data.minimizeToTray,
@@ -141,6 +144,7 @@ async function submit() {
             theme: form.theme,
             terminalTheme: form.terminalTheme,
             autoConnect: form.autoConnect,
+            autoUpdate: form.autoUpdate,
             defaultView: form.defaultView,
             rememberViews: form.rememberViews,
             minimizeToTray: form.minimizeToTray,
@@ -226,7 +230,18 @@ async function submit() {
                         <input :id="`${prefix}-tray-close`" v-model="form.closeToTray" type="checkbox">
                         <label :for="`${prefix}-tray-close`">Keep running in the tray when the window is closed</label>
                     </div>
-                    <span class="form-text">Connections and transfers carry on while the window is in the tray. Quit from the File menu or by right-clicking the tray icon.</span>
+                    <span class="form-text">Connections and transfers carry on while the window is in the tray. Quit from the menu behind the app icon or by right-clicking the tray icon.</span>
+                    <span class="font-display font-semibold">Updates</span>
+                    <span>Siteline {{ settings.info.version }}</span>
+                    <div class="form-check">
+                        <input :id="`${prefix}-auto-update`" v-model="form.autoUpdate" type="checkbox">
+                        <label :for="`${prefix}-auto-update`">Check for updates when the app starts</label>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <button type="button" class="btn btn-secondary" :disabled="['off', 'checking', 'downloading'].includes(updates.state.status)" @click="ui.run(() => updates.check())"><i class="fa-light fa-rotate"></i> Check for updates</button>
+                        <button v-if="updates.state.status === 'ready'" type="button" class="btn btn-primary" @click="ui.run(() => updates.install())"><i class="fa-light fa-download"></i> Restart and install</button>
+                        <span class="select-text" :class="updates.state.status === 'error' ? 'text-danger' : 'text-muted'">{{ updates.text }}</span>
+                    </div>
                 </div>
                 <div v-show="tab === 'notifications'" class="flex flex-col gap-4">
                     <h3>Notifications</h3>

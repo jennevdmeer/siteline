@@ -83,6 +83,7 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
  * @property {boolean} sidebarCollapsed
  * @property {number} sidebarWidth
  * @property {boolean} autoConnect
+ * @property {boolean} autoUpdate
  * @property {'terminal' | 'files' | 'split'} defaultView
  * @property {boolean} rememberViews
  * @property {boolean} minimizeToTray
@@ -98,7 +99,13 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
  * @property {Record<string, { view: 'terminal' | 'files' | 'split', ratio: number }>} views
  * @property {string[]} recent
  *
+ * @typedef {object} UpdateState
+ * @property {'off' | 'idle' | 'checking' | 'current' | 'downloading' | 'ready' | 'error'} status
+ * @property {string | null} version
+ * @property {string | null} message
+ *
  * @typedef {object} Events
+ * @property {UpdateState} updates:state
  * @property {ConnectionState} connections:state
  * @property {{ siteId: string, minutes: number }} connections:idle
  * @property {{ siteId: string, data: Uint8Array }} terminal:data
@@ -107,7 +114,7 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
  * @property {{ siteId: string }} app:openSite
  */
 
-const EVENTS = ['connections:state', 'connections:idle', 'terminal:data', 'terminal:exit', 'transfers:update', 'app:openSite']
+const EVENTS = ['connections:state', 'connections:idle', 'terminal:data', 'terminal:exit', 'transfers:update', 'app:openSite', 'updates:state']
 
 function call(channel) {
     return async (payload) => {
@@ -127,7 +134,7 @@ function send(channel) {
 
 const api = {
     app: {
-        /** @type {() => Promise<{ platform: string, home: string }>} */
+        /** @type {() => Promise<{ platform: string, home: string, version: string }>} */
         info: call('app:info'),
         /** @type {(input: { url: string }) => Promise<void>} */
         openExternal: call('app:openExternal'),
@@ -155,6 +162,14 @@ const api = {
         list: call('themes:list'),
         /** @type {() => Promise<void>} */
         openFolder: call('themes:openFolder'),
+    },
+    updates: {
+        /** @type {() => Promise<UpdateState>} */
+        state: call('updates:state'),
+        /** @type {() => Promise<UpdateState>} */
+        check: call('updates:check'),
+        /** @type {() => Promise<void>} */
+        install: call('updates:install'),
     },
     sites: {
         /** @type {() => Promise<Site[]>} */
