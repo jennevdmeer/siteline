@@ -293,6 +293,8 @@ async function start() {
         currentVersion: app.getVersion(),
         dir: path.join(dataDir, 'updates'),
         emit,
+        skippedVersion: async () => (await settings.get()).skippedUpdate,
+        skipVersion: (version) => settings.patch({ skippedUpdate: version }),
         run(installer) {
             pendingInstaller = installer
             app.quit()
@@ -332,7 +334,7 @@ async function start() {
         connections.disconnectAll()
 
         if (pendingInstaller !== null) {
-            spawn(pendingInstaller, ['--updated', '/S', '--force-run'], { detached: true, stdio: 'ignore' }).unref()
+            spawn(pendingInstaller, ['--updated', '--force-run'], { detached: true, stdio: 'ignore' }).unref()
         }
     })
     app.on('window-all-closed', () => app.quit())

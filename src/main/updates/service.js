@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto'
 import { createReadStream, promises as fs } from 'node:fs'
 import path from 'node:path'
-import { isNewer, readManifest } from './manifest.js'
+import { isNewer, readManifest, readNotes } from './manifest.js'
 
 const MANIFEST_LIMIT = 65536
+const NOTES_LIMIT = 65536
 const SIGNATURE_LIMIT = 1024
 
 async function hashFile(target) {
@@ -16,13 +17,14 @@ async function hashFile(target) {
     return hash.digest('hex')
 }
 
-export function createUpdateService({ enabled, feedUrl, publicKey, currentVersion, dir, run, emit, fetch = globalThis.fetch }) {
-    let state = { status: enabled ? 'idle' : 'off', version: null, message: null }
+export function createUpdateService({ enabled, feedUrl, publicKey, currentVersion, dir, run, emit, skippedVersion = async () => '', skipVersion = async () => {}, fetch = globalThis.fetch }) {
+    let state = { status: enabled ? 'idle' : 'off', version: null, message: null, notes: null, progress: null, skipped: false }
+    let offered = null
     let ready = null
     let busy = false
 
     function set(next) {
-        state = { version: null, message: null, ...next }
+        state = { version: null, message: null, notes: null, progress: null, skipped: false, ...next }
         emit('updates:state', state)
     }
 
@@ -59,10 +61,21 @@ export function createUpdateService({ enabled, feedUrl, publicKey, currentVersio
         return Buffer.concat(parts)
     }
 
-    async function download(manifest) {
+    async function notesOf(version) {
+        try {
+            const notes = readNotes(await read('notes.json', NOTES_LIMIT), await read('notes.json.sig', SIGNATURE_LIMIT), publicKey)
+
+            return notes.version === version ? notes.notes : null
+        } catch {
+            return null
+        }
+    }
+
+    async function fetchInstaller(manifest, progressed) {
         const target = path.join(dir, manifest.file)
         const hash = createHash('sha512')
         let size = 0
+        let progress = 0
 
         await fs.rm(dir, { recursive: true, force: true })
         await fs.mkdir(dir, { recursive: true })
@@ -79,6 +92,13 @@ export function createUpdateService({ enabled, feedUrl, publicKey, currentVersio
 
                 hash.update(chunk)
                 await handle.write(chunk)
+
+                const reached = Math.floor((size / manifest.size) * 100)
+
+                if (reached !== progress) {
+                    progress = reached
+                    progressed(progress)
+                }
             }
         } finally {
             await handle.close()
@@ -93,7 +113,7 @@ export function createUpdateService({ enabled, feedUrl, publicKey, currentVersio
         return target
     }
 
-    async function check() {
+    async function check({ manual = false } = {}) {
         if (!enabled || busy) {
             return state
         }
@@ -106,19 +126,62 @@ export function createUpdateService({ enabled, feedUrl, publicKey, currentVersio
             const manifest = readManifest(await read('latest.json', MANIFEST_LIMIT), await read('latest.json.sig', SIGNATURE_LIMIT), publicKey)
 
             if (!isNewer(manifest.version, currentVersion)) {
+                offered = null
                 set({ status: 'current' })
             } else if (ready !== null && ready.version === manifest.version) {
-                set({ status: 'ready', version: manifest.version })
+                set({ status: 'ready', version: ready.version, notes: ready.notes })
             } else {
-                set({ status: 'downloading', version: manifest.version })
-                ready = { version: manifest.version, sha512: manifest.sha512, path: await download(manifest) }
-                set({ status: 'ready', version: manifest.version })
+                offered = { manifest, notes: await notesOf(manifest.version) }
+                set({
+                    status: 'available',
+                    version: manifest.version,
+                    notes: offered.notes,
+                    skipped: !manual && (await skippedVersion()) === manifest.version,
+                })
             }
         } catch (error) {
             set({ status: 'error', message: error.message })
         } finally {
             busy = false
         }
+
+        return state
+    }
+
+    async function download() {
+        if (offered === null || busy) {
+            return state
+        }
+
+        const { manifest, notes } = offered
+        const { version } = manifest
+
+        busy = true
+
+        try {
+            set({ status: 'downloading', version, notes, progress: 0 })
+
+            const installer = await fetchInstaller(manifest, (progress) => set({ status: 'downloading', version, notes, progress }))
+
+            ready = { version, notes, sha512: manifest.sha512, path: installer }
+            offered = null
+            set({ status: 'ready', version, notes })
+        } catch (error) {
+            set({ status: 'error', message: error.message })
+        } finally {
+            busy = false
+        }
+
+        return state
+    }
+
+    async function skip() {
+        if (state.status !== 'available') {
+            return state
+        }
+
+        await skipVersion(state.version)
+        set({ ...state, skipped: true })
 
         return state
     }
@@ -141,5 +204,5 @@ export function createUpdateService({ enabled, feedUrl, publicKey, currentVersio
         run(installer)
     }
 
-    return { check, install, state: () => state }
+    return { check, download, skip, install, state: () => state }
 }

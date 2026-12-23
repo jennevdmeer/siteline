@@ -15,6 +15,7 @@ import PromptDialog from './dialogs/PromptDialog.vue'
 import SettingsDialog from './dialogs/SettingsDialog.vue'
 import SiteDialog from './dialogs/SiteDialog.vue'
 import TransferOptionsDialog from './dialogs/TransferOptionsDialog.vue'
+import UpdateDialog from './dialogs/UpdateDialog.vue'
 
 const ui = useUi()
 
@@ -35,6 +36,7 @@ const components = {
     site: SiteDialog,
     'environment-confirm': EnvironmentConfirmDialog,
     settings: SettingsDialog,
+    update: UpdateDialog,
 }
 </script>
 

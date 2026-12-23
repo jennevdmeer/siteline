@@ -13,6 +13,7 @@ export function defaultSettings() {
         sidebarWidth: 224,
         autoConnect: true,
         autoUpdate: true,
+        skippedUpdate: '',
         defaultView: 'terminal',
         rememberViews: true,
         minimizeToTray: false,

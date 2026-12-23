@@ -253,6 +253,7 @@ async function submit() {
                     </div>
                     <div class="flex flex-wrap items-center gap-3">
                         <button type="button" class="btn btn-secondary" :disabled="['off', 'checking', 'downloading'].includes(updates.state.status)" @click="ui.run(() => updates.check())"><i class="fa-light fa-rotate"></i> Check for updates</button>
+                        <button v-if="updates.state.status === 'available'" type="button" class="btn btn-primary" @click="ui.open('update')"><i class="fa-light fa-download"></i> Show version {{ updates.state.version }}</button>
                         <button v-if="updates.state.status === 'ready'" type="button" class="btn btn-primary" @click="ui.run(() => updates.install())"><i class="fa-light fa-download"></i> Restart and install</button>
                         <span class="select-text" :class="updates.state.status === 'error' ? 'text-danger' : 'text-muted'">{{ updates.text }}</span>
                     </div>

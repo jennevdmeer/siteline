@@ -2,6 +2,7 @@ import { createHash, createPrivateKey, createPublicKey, sign } from 'node:crypto
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { releaseKeyPath } from './releaseKey.mjs'
+import { releaseNotes } from './releaseNotes.mjs'
 
 const root = path.join(import.meta.dirname, '..')
 const PUBLIC_KEY = (await fs.readFile(path.join(root, 'src/main/updates/publicKey.js'), 'utf8')).match(/-----BEGIN PUBLIC KEY-----[^`]+-----END PUBLIC KEY-----/)[0]
@@ -18,11 +19,17 @@ if (spki(createPublicKey(key)) !== spki(createPublicKey(PUBLIC_KEY))) {
 
 const installer = await fs.readFile(path.join(root, 'dist', file))
 const manifest = JSON.stringify({ version, file, size: installer.length, sha512: createHash('sha512').update(installer).digest('hex') }, null, 4)
+const notes = JSON.stringify({ version, notes: releaseNotes(root, version) }, null, 4)
+
+async function writeSigned(name, content) {
+    await fs.writeFile(path.join(feed, name), content, 'utf8')
+    await fs.writeFile(path.join(feed, `${name}.sig`), sign(null, Buffer.from(content, 'utf8'), key).toString('base64'), 'utf8')
+}
 
 await fs.rm(feed, { recursive: true, force: true })
 await fs.mkdir(feed, { recursive: true })
-await fs.writeFile(path.join(feed, 'latest.json'), manifest, 'utf8')
-await fs.writeFile(path.join(feed, 'latest.json.sig'), sign(null, Buffer.from(manifest, 'utf8'), key).toString('base64'), 'utf8')
+await writeSigned('latest.json', manifest)
+await writeSigned('notes.json', notes)
 await fs.writeFile(path.join(feed, file), installer)
 
 console.log(`Version ${version} is in ${feed}. Publish it with npm run release:publish.`)

@@ -30,9 +30,12 @@ Desktop app for managing the sites we host: a site list, with a terminal and fil
 
 - Windows only. The installer is `dist/Siteline-Setup-<version>.exe`: per user, without a wizard, not signed with a Windows certificate. Uninstalling leaves the data directory in place.
 - A release is published in three steps: raise `version` in `package.json`, run `npm run release`, run `npm run release:publish`.
-- `npm run release` builds the installer and writes `latest.json`, `latest.json.sig` and the installer to `dist/feed`. `latest.json` names the version, the installer file, its size and its SHA-512; `latest.json.sig` is an Ed25519 signature over that file.
-- `npm run release:publish` creates the GitHub release in `jennevdmeer/siteline` from `dist/feed` with `gh`, tagged with the bare version number.
-- Installed apps read the newest release of that repository; the address is `FEED_URL` in `src/main/updates/config.js`. The app takes an update only when the signature holds against the key in `src/main/updates/publicKey.js`, the version is higher than its own, and the downloaded installer has the named size and hash. The feed's host is not trusted.
+- `npm run release` builds the installer and writes `latest.json`, `notes.json`, a `.sig` for each and the installer to `dist/feed`. `latest.json` names the version, the installer file, its size and its SHA-512. `notes.json` holds the version and the release notes. Each `.sig` is an Ed25519 signature over its file.
+- The release notes are the commit messages since the previous version's tag, without the `Release <version>` commit and issue trailers. The subject and bullets of a commit are what a user reads in the update dialog.
+- `npm run release:publish` creates the GitHub release in `jennevdmeer/siteline` from `dist/feed` with `gh`, tagged with the bare version number, with the notes as its text. A release marked as a prerelease is not offered to installed apps.
+- Installed apps read the newest release of that repository; the address is `FEED_URL` in `src/main/updates/config.js`. The app offers an update only when the signature holds against the key in `src/main/updates/publicKey.js` and the version is higher than its own, and installs it only when the downloaded installer has the named size and hash. The feed's host is not trusted.
+- The app downloads an update after the user chooses to in the update dialog, which shows the notes when their signature holds and their version is the offered one. A skipped version is offered again only by "Check for updates" in the settings.
+- The fields of `latest.json` are fixed: an installed app refuses a manifest with a field it does not know. Anything new goes in a file of its own.
 - The release key is `release-key.pem` in the `.siteline` folder of the home directory, or the file `SITELINE_RELEASE_KEY` names. It is not in the repository. `npm run release:key` creates one and writes its public half into `publicKey.js`; it never overwrites a key. An install only takes updates signed with the key it was built with.
 - The updater is its own code in `src/main/updates`; the main process takes no dependency for it.
 

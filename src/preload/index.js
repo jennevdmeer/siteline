@@ -91,6 +91,7 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
  * @property {number} sidebarWidth
  * @property {boolean} autoConnect
  * @property {boolean} autoUpdate
+ * @property {string} skippedUpdate
  * @property {'terminal' | 'files' | 'split'} defaultView
  * @property {boolean} rememberViews
  * @property {boolean} minimizeToTray
@@ -110,9 +111,12 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
  * @property {string[]} recent
  *
  * @typedef {object} UpdateState
- * @property {'off' | 'idle' | 'checking' | 'current' | 'downloading' | 'ready' | 'error'} status
+ * @property {'off' | 'idle' | 'checking' | 'current' | 'available' | 'downloading' | 'ready' | 'error'} status
  * @property {string | null} version
  * @property {string | null} message
+ * @property {string | null} notes
+ * @property {number | null} progress
+ * @property {boolean} skipped
  *
  * @typedef {object} Events
  * @property {UpdateState} updates:state
@@ -180,6 +184,10 @@ const api = {
         state: call('updates:state'),
         /** @type {() => Promise<UpdateState>} */
         check: call('updates:check'),
+        /** @type {() => Promise<UpdateState>} */
+        download: call('updates:download'),
+        /** @type {() => Promise<UpdateState>} */
+        skip: call('updates:skip'),
         /** @type {() => Promise<void>} */
         install: call('updates:install'),
     },
