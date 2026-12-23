@@ -1,0 +1,482 @@
+@import "@fontsource-variable/bitter/wght.css";
+@import "@fontsource-variable/mulish/wght.css";
+@import "@fontsource-variable/mulish/wght-italic.css";
+@import "@fontsource-variable/cascadia-code/wght.css";
+@import "@fortawesome/fontawesome-pro/css/fontawesome.min.css";
+@import "@fortawesome/fontawesome-pro/css/solid.min.css";
+@import "@fortawesome/fontawesome-pro/css/light.min.css";
+@import "@fortawesome/fontawesome-pro/css/regular.min.css";
+@import "@xterm/xterm/css/xterm.css";
+
+@import "tailwindcss";
+@import "./themes.css";
+
+@theme static {
+    --font-sans: "Mulish Variable", ui-sans-serif, system-ui, sans-serif;
+    --font-display: "Bitter Variable", Georgia, serif;
+    --font-mono: "Cascadia Code Variable", ui-monospace, Consolas, monospace;
+}
+
+@theme inline {
+    --color-page: var(--sb-page);
+    --color-surface: var(--sb-surface);
+    --color-raised: var(--sb-raised);
+    --color-line: var(--sb-line);
+    --color-field-line: var(--sb-field-line);
+    --color-fg: var(--sb-text);
+    --color-muted: var(--sb-muted);
+    --color-heading: var(--sb-heading);
+    --color-accent: var(--sb-accent);
+    --color-primary: var(--sb-primary);
+    --color-primary-hover: var(--sb-primary-hover);
+    --color-on-primary: var(--sb-on-primary);
+    --color-soft: var(--sb-soft);
+    --color-soft-hover: var(--sb-soft-hover);
+    --color-on-soft: var(--sb-on-soft);
+    --color-danger: var(--sb-danger);
+    --color-env: var(--sb-env);
+    --color-on-env: var(--sb-env-text);
+    --color-live: var(--sb-live);
+    --color-test: var(--sb-test);
+    --color-term: var(--sb-term-bg);
+}
+
+@layer base {
+    html,
+    body,
+    #app {
+        @apply
+        h-full;
+    }
+
+    html {
+        @apply
+        text-sm;
+    }
+
+    body {
+        @apply
+        overflow-hidden
+        bg-page
+        font-sans
+        text-fg
+        select-none;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4 {
+        @apply
+        font-display
+        font-semibold
+        text-heading;
+    }
+
+    h1 {
+        @apply
+        text-2xl;
+    }
+
+    h2 {
+        @apply
+        text-lg;
+    }
+
+    h3 {
+        @apply
+        text-base;
+    }
+
+    label {
+        @apply
+        font-display
+        font-semibold;
+    }
+
+    button {
+        @apply
+        cursor-pointer;
+    }
+
+    input[type="color"] {
+        @apply
+        h-9
+        w-12
+        shrink-0
+        cursor-pointer
+        rounded-xs
+        border
+        border-field-line
+        bg-surface
+        p-1;
+    }
+
+    input[type="color"]::-webkit-color-swatch-wrapper {
+        padding: 0;
+    }
+
+    input[type="color"]::-webkit-color-swatch {
+        border: 1px solid var(--sb-field-line);
+        border-radius: 1px;
+    }
+
+    input:not([type="checkbox"], [type="radio"], [type="color"]),
+    select,
+    textarea {
+        @apply
+        w-full
+        rounded-xs
+        border
+        border-field-line
+        bg-surface
+        p-2
+        text-fg
+        select-text
+        placeholder:text-muted
+        focus:border-accent
+        focus:outline-none
+        disabled:cursor-not-allowed
+        disabled:opacity-60;
+    }
+
+    textarea {
+        @apply
+        min-h-24
+        field-sizing-content
+        resize-none
+        font-mono;
+    }
+
+    input[type="checkbox"] {
+        @apply
+        size-4
+        shrink-0
+        cursor-pointer
+        accent-primary;
+    }
+
+    ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: var(--sb-field-line);
+        border: 2px solid transparent;
+        border-radius: 5px;
+        background-clip: content-box;
+    }
+
+    ::-webkit-scrollbar-corner {
+        background: transparent;
+    }
+}
+
+@keyframes modal-refused {
+    20%,
+    60% {
+        translate: -4px 0;
+    }
+
+    40%,
+    80% {
+        translate: 4px 0;
+    }
+}
+
+@layer components {
+    .btn {
+        @apply
+        inline-flex
+        items-center
+        justify-center
+        gap-2
+        rounded-xs
+        px-3
+        py-2
+        font-display
+        font-bold
+        whitespace-nowrap
+        transition-colors
+        focus-visible:outline-2
+        focus-visible:outline-offset-1
+        focus-visible:outline-accent
+        disabled:pointer-events-none
+        disabled:opacity-50;
+    }
+
+    .btn-sm {
+        @apply
+        h-8
+        px-2
+        py-0;
+    }
+
+    .btn-icon {
+        @apply
+        aspect-square
+        shrink-0
+        px-0;
+    }
+
+    .btn-primary {
+        @apply
+        bg-primary
+        text-on-primary
+        hover:bg-primary-hover;
+    }
+
+    .btn-secondary {
+        @apply
+        bg-soft
+        text-on-soft
+        hover:bg-soft-hover;
+    }
+
+    .btn-danger {
+        @apply
+        bg-live
+        text-white
+        hover:brightness-90;
+    }
+
+    .btn-white {
+        @apply
+        bg-surface
+        text-fg
+        hover:bg-soft
+        hover:text-on-soft;
+    }
+
+    .btn-link {
+        @apply
+        text-muted
+        hover:bg-soft
+        hover:text-on-soft;
+    }
+
+    .btn-active {
+        @apply
+        bg-soft
+        text-on-soft;
+    }
+
+    .form-group {
+        @apply
+        flex
+        flex-col
+        gap-1;
+    }
+
+    .form-check {
+        @apply
+        flex
+        items-center
+        gap-2;
+    }
+
+    .form-check label {
+        @apply
+        font-sans
+        font-normal;
+    }
+
+    .form-text {
+        @apply
+        text-muted;
+    }
+
+    .modal {
+        @apply
+        m-auto
+        max-h-[calc(100dvh-2rem)]
+        w-[calc(100vw-2rem)]
+        max-w-lg
+        overflow-hidden
+        rounded-xs
+        bg-surface
+        p-0
+        text-fg
+        outline-none;
+    }
+
+    .modal[open] {
+        @apply
+        flex
+        flex-col;
+    }
+
+    .modal::backdrop {
+        background: var(--sb-backdrop);
+    }
+
+    .modal-sm {
+        @apply
+        max-w-sm;
+    }
+
+    .modal-lg {
+        @apply
+        max-w-2xl;
+    }
+
+    .modal-full {
+        @apply
+        h-dvh
+        max-h-none
+        w-screen
+        max-w-none
+        rounded-none;
+    }
+
+    .modal-header {
+        @apply
+        flex
+        items-center
+        justify-between
+        gap-4
+        px-4
+        pt-4
+        pb-3;
+    }
+
+    .modal-body {
+        @apply
+        flex
+        min-h-0
+        flex-1
+        flex-col
+        gap-4
+        overflow-y-auto
+        overscroll-contain
+        px-4
+        pt-1
+        pb-4;
+    }
+
+    .modal-actions {
+        @apply
+        flex
+        flex-wrap
+        justify-end
+        gap-2
+        border-t
+        border-line
+        bg-page
+        px-4
+        py-3;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .modal-refused {
+            animation: modal-refused 300ms ease-in-out;
+        }
+    }
+
+    .alert {
+        @apply
+        flex
+        items-start
+        gap-2
+        rounded-xs
+        border
+        border-line
+        bg-raised
+        p-3
+        select-text;
+    }
+
+    .alert-live {
+        @apply
+        border-live
+        text-fg;
+    }
+
+    .alert-env {
+        @apply
+        border-env
+        text-fg;
+    }
+
+    .tooltip {
+        @apply
+        pointer-events-none
+        fixed
+        inset-auto
+        m-0
+        -translate-y-1/2
+        overflow-visible
+        rounded-xs
+        border-0
+        bg-fg
+        px-2
+        py-1
+        font-display
+        text-xs
+        font-bold
+        whitespace-nowrap
+        text-surface;
+    }
+
+    .truncate-x {
+        @apply
+        min-w-0
+        overflow-hidden
+        text-ellipsis
+        whitespace-nowrap;
+    }
+
+    .file-row {
+        @apply
+        grid
+        items-center
+        gap-3
+        px-3
+        py-1
+        whitespace-nowrap;
+
+        grid-template-columns: 1.25rem minmax(0, 1fr) 5rem 11.5rem 3rem;
+    }
+}
+
+:root {
+    --title-bar-height: 36px;
+}
+
+.title-bar {
+    height: var(--title-bar-height);
+    -webkit-app-region: drag;
+}
+
+.title-bar button,
+.title-bar [popover] {
+    -webkit-app-region: no-drag;
+}
+
+.modal::backdrop {
+    top: var(--title-bar-height);
+}
+
+.modal-full {
+    height: calc(100dvh - var(--title-bar-height));
+    margin: var(--title-bar-height) 0 0;
+}
+
+.anchored {
+    position: fixed;
+    inset: auto;
+    top: anchor(bottom);
+    left: anchor(left);
+    margin: 0.25rem 0 0;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+}
+
+.xterm {
+    height: 100%;
+    padding: 0.5rem;
+}
+
+.xterm .xterm-viewport {
+    background-color: transparent;
+}
